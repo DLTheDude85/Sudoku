@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!-- Files in this folder: index.html (structure, this file) · style.css (looks) · script.js (behaviour). Keep them together. -->
+<!-- Page layout for Sudoku. The 81 squares (#board), number pad (#pad) and scoreboard (#stats) start empty and are built by script.js. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- Makes the page fit phone screens (and lets it use the full screen on notched phones). -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Sudoku</title>
+<!-- Looks: all colours, sizes and animations are in style.css. -->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- BACK BUTTON: change href to wherever your games menu / home page lives on your site -->
+<nav class="back-nav"><a class="back-link" href="../index.html">&larr; All games</a></nav>
+
+<div class="app">
+  <header>
+    <h1>Sudoku</h1>
+    <p class="sub">Fill every row, column and 3×3 box with the numbers 1–9.</p>
+  </header>
+
+  <!-- Difficulty picker (data-diff is read by script.js). Changing it starts a new puzzle. -->
+  <div class="seg" id="diffSeg" role="group" aria-label="Difficulty">
+    <button data-diff="easy" aria-pressed="true">Easy</button>
+    <button data-diff="medium" aria-pressed="false">Medium</button>
+    <button data-diff="hard" aria-pressed="false">Hard</button>
+  </div>
+
+  <!-- Top bar: mistakes used, timer, pause button. -->
+  <div class="hud">
+    <div class="stat"><span>Mistakes</span><b id="mistakes">0/3</b></div>
+    <div class="stat"><span>Time</span><b id="time">0:00</b></div>
+    <button class="stat pausebtn" id="pauseBtn" aria-label="Pause"><span>Pause</span><b>⏸</b></button>
+  </div>
+
+  <!-- The puzzle. #board = the 81 squares; #overlay = win / game-over / paused card (hidden until needed). -->
+  <div class="board-wrap" id="boardWrap">
+    <div class="board" id="board" role="grid" aria-label="Sudoku board"></div>
+    <div class="overlay" id="overlay" hidden></div>
+  </div>
+
+  <div class="msg" id="msg" aria-live="polite"></div>
+
+  <!-- Number pad (buttons are created by script.js; the small number is how many of that digit are still missing). -->
+  <div class="pad" id="pad" role="group" aria-label="Number pad"></div>
+
+  <!-- Helpers: undo, erase, pencil notes toggle, hint. -->
+  <div class="tools">
+    <button class="tool" id="undoBtn" disabled><i>↶</i><span>Undo</span></button>
+    <button class="tool" id="eraseBtn"><i>⌫</i><span>Erase</span></button>
+    <button class="tool" id="notesBtn" aria-pressed="false"><i>✎</i><span>Notes: Off</span></button>
+    <button class="tool" id="hintBtn"><i>💡</i><span>Hint (3)</span></button>
+  </div>
+
+  <div class="btns">
+    <button class="btn" id="newBtn">New puzzle</button>
+    <button class="btn alt" id="soundBtn" aria-pressed="true" aria-label="Toggle sound">🔊 Sound</button>
+  </div>
+
+  <!-- Scoreboard (filled in by script.js). -->
+  <section class="panel">
+    <h2>Scoreboard</h2>
+    <div class="stats" id="stats"></div>
+    <button class="btn alt full" id="resetScores">Reset scoreboard</button>
+  </section>
+
+  <!-- How-to-play hint. -->
+  <p class="hint-text"><b>Tap</b> a square, then a number. Turn on <b>Notes</b> to jot small pencil marks. Keyboard: <b>1–9</b> type, <b>arrows</b> move, <b>Backspace</b> erases, <b>N</b> notes, <b>Z</b> undo, <b>H</b> hint, <b>P</b> pause.</p>
+</div>
+
+<!-- All the game logic lives in script.js (loaded last so the page elements above already exist). -->
+<script src="script.js"></script>
+</body>
+</html>

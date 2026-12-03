@@ -1,0 +1,168 @@
+/* Sudoku styles. Colours live in the :root variables below, so you can re-theme the whole game from one place. */
+/* Layout is mobile-first: the board is min(94vw, 460px) wide, so it shrinks to fit any phone and stops growing on desktop. */
+
+/* Design tokens. --size is the width/height of the (square) board. */
+:root {
+  --bg: #0b1220;
+  --card: #131c31;
+  --line: #24304d;
+  --text: #e8eefc;
+  --muted: #93a0bd;
+  --accent: #4f8cff;
+  --good: #2ea44f;
+  --bad: #e5484d;
+  --size: min(94vw, 460px);
+}
+/* Reset: padding/borders count inside element widths (easier sizing); hide the grey flash when tapping on iOS/Android. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* Same colour as the page so overscroll / bounce areas on phones match. */
+html { background: var(--bg); }
+/* Page base: dark gradient background, safe-area padding for phone notches, and no double-tap zoom so taps act like game buttons. */
+body {
+  margin: 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  padding: 18px 10px calc(26px + env(safe-area-inset-bottom));
+  min-height: 100vh; min-height: 100dvh;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #1b2a55 0%, transparent 60%),
+    linear-gradient(180deg, #0b1220, #0e1730);
+  touch-action: manipulation;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+/* Makes the HTML [hidden] attribute always win over display rules (used to show/hide the overlay from JavaScript). */
+[hidden] { display: none !important; }
+/* Centred single-column layout. */
+.app { width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+/* ---------- header / controls ---------- */
+header { text-align: center; }
+/* Gradient-filled title text. */
+h1 {
+  margin: 0; font-size: clamp(2rem, 7vw, 2.8rem); letter-spacing: .5px; line-height: 1.1;
+  background: linear-gradient(90deg, #4f8cff, #b79cff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.sub { margin: 4px 0 0; color: var(--muted); font-size: .95rem; }
+/* Segmented button group (like a radio toggle). aria-pressed="true" marks the chosen button. */
+.seg { display: flex; gap: 4px; padding: 4px; background: #0d1526; border-radius: 12px; border: 1px solid var(--line); width: var(--size); }
+.seg button {
+  flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: transparent;
+  color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+/* Top bar: Mistakes / Time / Pause boxes. */
+.hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: var(--size); }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 6px; text-align: center; color: var(--text); font: inherit; }
+.stat b { display: block; font-size: 1.45rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat span { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.stat.low b { color: #ff7b80; }
+.pausebtn { cursor: pointer; }
+.pausebtn:active { transform: scale(.97); }
+
+/* ---------- board ---------- */
+.board-wrap { position: relative; width: var(--size); }
+/* 9×9 grid. The thick lines between 3×3 boxes come from the .br / .bb classes on the cells below. */
+.board {
+  display: grid; grid-template-columns: repeat(9, 1fr); width: var(--size); height: var(--size);
+  background: var(--card); border: 3px solid #6a7aa6; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 14px 34px rgba(0,0,0,.45); touch-action: manipulation;
+}
+/* One square. Classes (set by script.js): .given (printed number), .sel (selected), .peer (same row/column/box as the selected square),
+   .same (holds the same number as the selected square), .bad (a wrong number), .br / .bb (thicker right / bottom line after every 3rd cell). */
+.cell {
+  position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  border: 1px solid var(--line); background: #101a30; font-size: calc(var(--size) / 9 * .56); font-weight: 600; color: #8fb4ff;
+}
+.cell.br { border-right: 3px solid #6a7aa6; }
+.cell.bb { border-bottom: 3px solid #6a7aa6; }
+.cell:nth-child(9n) { border-right-width: 1px; }
+.cell:nth-child(n+73) { border-bottom-width: 1px; }
+.cell.given { color: var(--text); font-weight: 800; background: #16213b; }
+.cell.peer { background: #1a2748; }
+.cell.given.peer { background: #1d2b50; }
+.cell.same { background: #2a3f78; }
+.cell.sel { background: var(--accent); color: #fff; }
+.cell.bad { color: #ff7b80; background: #3a1a22; }
+.cell.sel.bad { background: #b3343b; color: #fff; }
+/* Pop animation when a number lands. */
+.cell.pop .v { animation: pop .18s ease-out; }
+@keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+/* Pencil notes: a tiny 3×3 grid of digits inside an empty square. */
+.nt { position: absolute; inset: 1px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); pointer-events: none; }
+.nt i { font-style: normal; font-size: calc(var(--size) / 9 * .24); font-weight: 600; color: #9fb0d8; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.cell.sel .nt i { color: #dfe8ff; }
+.msg { min-height: 1.4em; margin: -4px 0; font-weight: 600; color: #cdd7f1; text-align: center; font-size: .92rem; }
+
+/* ---------- number pad & tools ---------- */
+.pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; width: var(--size); }
+.pad button {
+  position: relative; min-height: 54px; padding: 0; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); font: inherit; font-size: 1.5rem; font-weight: 700; cursor: pointer;
+}
+.pad button small { position: absolute; right: 4px; bottom: 2px; font-size: .6rem; color: var(--muted); font-weight: 600; }
+.pad button:active:not(:disabled) { transform: scale(.94); background: var(--accent); }
+.pad button:disabled { opacity: .25; cursor: default; }
+.tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: var(--size); }
+.tool {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px;
+  border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; cursor: pointer;
+}
+.tool i { font-style: normal; font-size: 1.25rem; line-height: 1; }
+.tool span { font-size: .72rem; color: var(--muted); }
+.tool:active:not(:disabled) { transform: scale(.96); }
+.tool:disabled { opacity: .4; cursor: default; }
+.tool[aria-pressed="true"] { background: #3a2a06; border-color: #ffb454; }
+.tool[aria-pressed="true"] span { color: #ffcf8a; }
+
+/* ---------- overlay ---------- */
+/* Win / game-over / paused card shown over the board. */
+.overlay {
+  position: absolute; inset: 0; z-index: 10; border-radius: 10px; padding: 18px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: rgba(8,13,26,.92); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fade .3s both;
+}
+@keyframes fade { from { opacity: 0; } }
+.overlay h3 { margin: 0; font-size: 1.9rem; }
+.overlay p { margin: 0; color: #cdd7f1; line-height: 1.45; }
+.overlay .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.overlay .btn { flex: none; min-width: 140px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.chips span { background: #0d1526; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: .85rem; }
+
+/* ---------- buttons / scoreboard ---------- */
+.btns { display: flex; gap: 8px; width: var(--size); }
+.btn {
+  flex: 1; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--accent);
+  background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+}
+.btn.alt { background: transparent; color: var(--text); border-color: var(--line); }
+.btn.full { width: 100%; flex: none; }
+.btn:active { transform: scale(.97); }
+.panel { width: var(--size); background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.panel h2 { margin: 0 0 12px; font-size: 1rem; color: var(--muted); font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
+/* Scoreboard tiles (3 columns). */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.stats .stat b { font-size: 1.3rem; }
+.hint-text { text-align: center; color: var(--muted); font-size: .8rem; line-height: 1.5; margin: 0; width: var(--size); }
+.hint-text b { color: #cdd7f1; font-weight: 600; }
+
+/* Keyboard focus ring for buttons. */
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Respect people who turn off animations in their device settings. */
+@media (prefers-reduced-motion: reduce) { .cell.pop .v, .overlay { animation: none; } }
+
+/* ---------- "Back to games" link ----------
+   Sits at the very top of every game. The link target is set in index.html (look for class="back-link").
+   It is at least 44px tall so it is easy to tap on a phone. The nav max-width matches the game's own .app width so the button lines up with the content. */
+.back-nav { width: 100%; max-width: 520px; margin: 0 auto 6px; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text);
+  font-weight: 600; font-size: .95rem; text-decoration: none;
+}
+.back-link:hover { border-color: var(--accent); }
+.back-link:active { transform: scale(.97); }
+.back-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
